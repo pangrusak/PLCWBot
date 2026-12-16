@@ -199,13 +199,21 @@ module.exports = function registerAI({ getWindow, getAppNames, openAppByName }) 
                     ],
                 },
             ];
-            const visionMessage = await nvidiaChat({
-                apiKey: settings.apiKey,
-                model: settings.visionModel,
-                messages: visionMessages,
-                maxTokens: 400,
-            });
-            const answer = (visionMessage.content || "").trim();
+            // The vision model is a reasoning model: part of the budget goes to
+            // hidden reasoning, so a tight cap can finish with an empty answer.
+            // Give it room, and retry once with a larger budget if it still
+            // comes back empty.
+            let answer = "";
+            for (const maxTokens of [1200, 2000]) {
+                const visionMessage = await nvidiaChat({
+                    apiKey: settings.apiKey,
+                    model: settings.visionModel,
+                    messages: visionMessages,
+                    maxTokens,
+                });
+                answer = (visionMessage.content || "").trim();
+                if (answer) break;
+            }
             if (answer) return { ok: true, answer, kind: "screen" };
             return { ok: false, message: "The AI couldn't describe the screen. Try again." };
         }

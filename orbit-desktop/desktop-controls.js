@@ -21,7 +21,6 @@ module.exports = function registerDesktopControls({
     let quitting = false;
     let voiceProcess = null;
     let voiceStarting = false;
-    let microphoneApproved = false;
 
     function getAppName() {
         try {
@@ -134,31 +133,10 @@ module.exports = function registerDesktopControls({
         try {
             showQuickLauncher();
 
-            const appName = getAppName();
-
-            if (!microphoneApproved) {
-                const { response } = await dialog.showMessageBox(
-                    getWindow(),
-                    {
-                        type: "question",
-                        title: "Use your microphone?",
-                        message: `Allow ${appName} to listen for a voice command?`,
-                        detail:
-                            `${appName} listens only when you activate voice input. ` +
-                            "Speech is processed by the installed Windows recognizer. " +
-                            "The recognized text will appear for review before you run it.",
-                        buttons: ["Cancel", "Allow"],
-                        defaultId: 0,
-                        cancelId: 0,
-                        noLink: true,
-                    }
-                );
-
-                if (response !== 1) return;
-
-                microphoneApproved = true;
-            }
-
+            // No consent dialog: the user just pressed the voice shortcut, and
+            // Windows already gates microphone access. A native modal parented
+            // to the always-on-top quick window can open behind it and block
+            // listening forever.
             const script = app.isPackaged
                 ? path.join(process.resourcesPath, "voice-command.ps1")
                 : path.join(__dirname, "voice-command.ps1");
