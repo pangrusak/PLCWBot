@@ -1,0 +1,6 @@
+{
+    "apiKey": "nvapi-your-key-here",
+    "model": "qwen/qwen4-35b-a3b",
+    "visionModel": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "speak": true
+}

@@ -5,7 +5,7 @@
   "scripts": {
     "dist": "electron-builder --win nsis --x64 --publish never"
   },
-  "productName": "PLCWBot",
+  "productName": "Capri",
   "allowScripts": {
     "electron-winstaller@5.4.0": true
   }

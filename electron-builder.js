@@ -1,5 +1,5 @@
 const path = require("path");
-let appName = "PLCWBot";
+let appName = "Capri";
 try {
   const config = require("./orbit-desktop/app-config.json");
   if (config.appName) appName = config.appName;
@@ -20,6 +20,8 @@ module.exports = {
     "renderer.js",
     "app-launcher.js",
     "desktop-controls.js",
+    "ai.js",
+    "ai-defaults.json",
     "index.html",
     "style.css",
     "package.json",
@@ -27,10 +29,6 @@ module.exports = {
     "logo.png"
   ],
   extraResources: [
-    {
-      from: "setup-ai.ps1",
-      to: "setup-ai.ps1"
-    },
     {
       from: "voice-command.ps1",
       to: "voice-command.ps1"

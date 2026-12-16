@@ -26,12 +26,12 @@ module.exports = function registerDesktopControls({
     function getAppName() {
         try {
             if (typeof customGetAppConfig === "function") {
-                return customGetAppConfig().appName || "PLCWBot";
+                return customGetAppConfig().appName || "Capri";
             }
             delete require.cache[require.resolve("./app-config.json")];
-            return require("./app-config.json").appName || "PLCWBot";
+            return require("./app-config.json").appName || "Capri";
         } catch {
-            return "PLCWBot";
+            return "Capri";
         }
     }
 

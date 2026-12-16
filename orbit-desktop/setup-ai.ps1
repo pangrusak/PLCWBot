@@ -42,7 +42,7 @@ try {
         if (-not $ollamaExe) {
             $tempDir = Join-Path `
                 ([IO.Path]::GetTempPath()) `
-                ("Orbit-" + [guid]::NewGuid().ToString())
+                ("Capri-" + [guid]::NewGuid().ToString())
 
             $null = New-Item -ItemType Directory -Path $tempDir
             $installer = Join-Path $tempDir "OllamaSetup.exe"

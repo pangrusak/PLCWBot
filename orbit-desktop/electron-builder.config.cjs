@@ -7,7 +7,7 @@ const configPath = path.join(__dirname, "app-config.json");
 
 const branding = fs.existsSync(configPath)
     ? JSON.parse(fs.readFileSync(configPath, "utf8"))
-    : { appName: "PLCWBot" };
+    : { appName: "Capri" };
 
 const contents = {
     files: [
@@ -16,6 +16,8 @@ const contents = {
         "renderer.js",
         "app-launcher.js",
         "desktop-controls.js",
+        "ai.js",
+        "ai-defaults.json",
         "app-config.json",
         "index.html",
         "style.css",
@@ -24,10 +26,6 @@ const contents = {
 
     extraResources: [
         {
-            from: "setup-ai.ps1",
-            to: "setup-ai.ps1",
-        },
-        {
             from: "voice-command.ps1",
             to: "voice-command.ps1",
         },
@@ -35,7 +33,7 @@ const contents = {
 };
 
 module.exports = {
-    appId: "com.srihaas.plcwbot",
+    appId: "com.srihaas.capri",
     productName: branding.appName,
 
     directories: {

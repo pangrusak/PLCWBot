@@ -1,6 +1,6 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
-let appConfig = { appName: "PLCWBot" };
+let appConfig = { appName: "Capri" };
 try {
     appConfig = ipcRenderer.sendSync("get-app-config-sync") || appConfig;
 } catch (e) {
@@ -8,7 +8,7 @@ try {
 }
 
 contextBridge.exposeInMainWorld("orbit", {
-    appName: appConfig.appName || "PLCWBot",
+    appName: appConfig.appName || "Capri",
     appConfig,
     getAppConfig: () => ipcRenderer.invoke("get-app-config"),
 
@@ -45,15 +45,9 @@ contextBridge.exposeInMainWorld("orbit", {
 
     getRecentApps: () => ipcRenderer.invoke("get-recent-apps"),
 
-    setupAI: () => ipcRenderer.invoke("setup-ai"),
+    ask: (text, options) => ipcRenderer.invoke("ai-ask", text, options),
 
-    onSetupProgress: (callback) => {
-        const listener = (_event, message) => callback(message);
+    getAISettings: () => ipcRenderer.invoke("ai-settings-get"),
 
-        ipcRenderer.on("setup-progress", listener);
-
-        return () => {
-            ipcRenderer.removeListener("setup-progress", listener);
-        };
-    },
+    saveAISettings: (patch) => ipcRenderer.invoke("ai-settings-save", patch),
 });

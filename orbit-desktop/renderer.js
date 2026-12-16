@@ -12,7 +12,7 @@ function applyBranding(name) {
     });
 }
 
-const currentAppName = window.orbit?.appName || "PLCWBot";
+const currentAppName = window.orbit?.appName || "Capri";
 applyBranding(currentAppName);
 
 if (window.orbit?.getAppConfig) {
@@ -28,7 +28,12 @@ const input = document.querySelector("#command");
 const status = document.querySelector("#status");
 const runButton = document.querySelector("#run");
 const notepadButton = document.querySelector("#notepad");
-const setupButton = document.querySelector("#setup-ai");
+const lookScreenButton = document.querySelector("#look-screen");
+const answerBox = document.querySelector("#answer");
+const settingsForm = document.querySelector("#settings-form");
+const apiKeyInput = document.querySelector("#api-key");
+const speakToggle = document.querySelector("#speak-toggle");
+const saveSettingsButton = document.querySelector("#save-settings");
 
 let busy = false;
 
@@ -37,8 +42,18 @@ function setBusy(value) {
 
     runButton.disabled = value;
     notepadButton.disabled = value;
-    setupButton.disabled = value;
+    lookScreenButton.disabled = value;
     input.disabled = value;
+}
+
+function showAnswer(text) {
+    if (!text) {
+        answerBox.hidden = true;
+        answerBox.textContent = "";
+        return;
+    }
+    answerBox.hidden = false;
+    answerBox.textContent = text;
 }
 
 async function runTask(task) {
@@ -58,22 +73,49 @@ async function runTask(task) {
     }
 }
 
+function looksLikeOpenApp(text) {
+    return /^(?:open|launch|start|run)\s+[\p{L}\p{N}]/iu.test(text) && text.length <= 120;
+}
+
+function answerCommand(text, options = {}) {
+    runTask(async () => {
+        showAnswer("");
+        status.textContent = options.lookAtScreen
+            ? `${currentAppName} is looking at your screen…`
+            : `${currentAppName} is thinking…`;
+
+        const result = await window.orbit.ask(text, options);
+
+        if (result.ok) {
+            status.textContent = options.lookAtScreen
+                ? "Here's what I see."
+                : "Answered.";
+            showAnswer(result.answer);
+        } else {
+            status.textContent = result.message;
+        }
+    });
+}
+
 form.addEventListener("submit", (event) => {
     event.preventDefault();
 
     const text = input.value.trim();
 
-    if (!text) {
-        status.textContent = "Type something first.";
+    if (!text || busy) return;
+
+    if (looksLikeOpenApp(text)) {
+        runTask(async () => {
+            showAnswer("");
+            status.textContent = "Understanding your request and checking Windows…";
+
+            const result = await window.orbit.interpretCommand(text);
+            status.textContent = result.message;
+        });
         return;
     }
 
-    runTask(async () => {
-        status.textContent = "Understanding your request and checking Windows…";
-
-        const result = await window.orbit.interpretCommand(text);
-        status.textContent = result.message;
-    });
+    answerCommand(text);
 });
 
 notepadButton.addEventListener("click", () => {
@@ -85,22 +127,61 @@ notepadButton.addEventListener("click", () => {
     });
 });
 
-window.orbit.onSetupProgress((message) => {
-    status.textContent = message;
+lookScreenButton.addEventListener("click", () => {
+    const question = input.value.trim();
+
+    if (question && !looksLikeOpenApp(question)) {
+        answerCommand(question, { lookAtScreen: true });
+        return;
+    }
+
+    if (question) {
+        input.value = "";
+    }
+
+    answerCommand("What am I looking at?", { lookAtScreen: true });
 });
 
-setupButton.addEventListener("click", () => {
-    runTask(async () => {
-        status.textContent = "Preparing setup…";
+async function loadSettingsIntoForm() {
+    try {
+        const settings = await window.orbit.getAISettings();
+        if (!settings) return;
+        speakToggle.checked = Boolean(settings.speak);
+        apiKeyInput.placeholder = settings.hasKey
+            ? "Key saved — type a new one to replace it"
+            : "nvapi-…";
+    } catch {
+        // Settings are optional; the form still works with defaults.
+    }
+}
 
-        const result = await window.orbit.setupAI();
-        status.textContent = result.message;
+settingsForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
 
+    const patch = { speak: speakToggle.checked };
+    const key = apiKeyInput.value.trim();
+    if (key) patch.apiKey = key;
+
+    saveSettingsButton.disabled = true;
+    try {
+        const result = await window.orbit.saveAISettings(patch);
         if (result.ok) {
-            setupButton.textContent = "Check / repair local AI";
+            apiKeyInput.value = "";
+            status.textContent = key
+                ? "Settings saved. New API key stored."
+                : "Settings saved.";
+            await loadSettingsIntoForm();
+        } else {
+            status.textContent = result.message || "Couldn't save settings.";
         }
-    });
+    } catch {
+        status.textContent = "Couldn't save settings.";
+    } finally {
+        saveSettingsButton.disabled = false;
+    }
 });
+
+loadSettingsIntoForm();
 
 input.focus();
 
@@ -185,7 +266,7 @@ document.addEventListener("keydown", (event) => {
 });
 
 window.orbit.onVoiceUpdate((data) => {
-    const appName = window.orbit?.appName || "PLCWBot";
+    const appName = window.orbit?.appName || "Capri";
 
     if (data.state === "result") {
         if (busy) {
@@ -214,10 +295,8 @@ window.orbit.onVoiceUpdate((data) => {
         input.value = data.text;
         status.textContent = data.message;
 
-        // Trigger the form submit programmatically
-        requestAnimationFrame(() => form.dispatchEvent(
-            new Event("submit", { bubbles: true, cancelable: true })
-        ));
+        // Route through the same logic as pressing Enter.
+        requestAnimationFrame(() => form.requestSubmit());
         return;
     }
 

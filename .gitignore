@@ -8,4 +8,6 @@ out/
 .env
 .env.*
 !.env.example
+orbit-desktop/ai-defaults.json
 release/
+orbit-desktop/ai-defaults.json

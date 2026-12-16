@@ -583,3 +583,67 @@ body.quick-mode .activity {
 body.quick-mode #status {
     font-size: 13px;
 }
+/* Capri AI answer */
+
+.answer {
+    margin: 18px 0 0;
+    padding: 16px 18px;
+    border-left: 3px solid var(--gold);
+    background: #fffdf6;
+    font-size: 18px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
+body.quick-mode .answer {
+    display: none;
+}
+
+/* Settings */
+
+.settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 460px;
+    margin-top: 10px;
+}
+
+.settings-form label {
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.settings-form input[type="password"] {
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: var(--blue);
+    font-size: 15px;
+}
+
+.settings-form .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.settings-form button {
+    align-self: flex-start;
+    padding: 10px 18px;
+    border: 1px solid var(--blue);
+    background: var(--blue);
+    color: var(--paper);
+    font-size: 14px;
+    letter-spacing: 0.06em;
+}
+
+.settings-form button:hover {
+    background: var(--paper);
+    color: var(--blue);
+}

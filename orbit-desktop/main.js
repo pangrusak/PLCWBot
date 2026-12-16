@@ -2,10 +2,8 @@ const {
     app,
     BrowserWindow,
     ipcMain,
-    dialog,
     globalShortcut,
 } = require("electron");
-const { spawn } = require("node:child_process");
 const path = require("node:path");
 const fs = require("node:fs");
 
@@ -14,12 +12,12 @@ function getAppConfig() {
         delete require.cache[require.resolve("./app-config.json")];
         return require("./app-config.json");
     } catch {
-        return { appName: "PLCWBot" };
+        return { appName: "Capri" };
     }
 }
 
 const initialConfig = getAppConfig();
-const initialAppName = initialConfig.appName || "PLCWBot";
+const initialAppName = initialConfig.appName || "Capri";
 app.name = initialAppName;
 
 ipcMain.on("get-app-config-sync", (event) => {
@@ -30,10 +28,13 @@ ipcMain.handle("get-app-config", async () => {
     return getAppConfig();
 });
 
-let setupRunning = false;
 let window;
 
-require("./app-launcher")(() => window);
+const aiModule = require("./ai");
+const launcherHooks = {};
+require("./app-launcher")(() => window, launcherHooks);
+launcherHooks.nvidiaChat = aiModule.nvidiaChat;
+launcherHooks.loadSettings = aiModule.loadSettings;
 
 let quickMode = false;
 let normalBounds = null;
@@ -125,7 +126,7 @@ app.on("will-quit", () => {
 
 function createWindow() {
     const config = getAppConfig();
-    const currentName = config.appName || "PLCWBot";
+    const currentName = config.appName || "Capri";
     const iconPath = path.join(__dirname, "logo.png");
 
     window = new BrowserWindow({
@@ -157,131 +158,13 @@ function createWindow() {
     window.loadFile("index.html");
 }
 
-ipcMain.handle("setup-ai", async (event) => {
-    if (
-        !window ||
-        window.isDestroyed() ||
-        event.sender !== window.webContents ||
-        event.senderFrame !== window.webContents.mainFrame
-    ) {
-        return { ok: false, message: "Request rejected." };
-    }
-
-    if (setupRunning) {
-        return { ok: false, message: "Setup is already running." };
-    }
-
-    setupRunning = true;
-
-    const sendProgress = (message) => {
-        if (window && !window.isDestroyed()) {
-            window.webContents.send("setup-progress", message);
-        }
-    };
-
-    try {
-        const currentName = getAppConfig().appName || "PLCWBot";
-        const { response } = await dialog.showMessageBox(window, {
-            type: "question",
-            title: "Set up local AI",
-            message: "Install Ollama and download Qwen 2.5 1.5B?",
-            detail:
-                "This downloads software from Ollama and a model of about 1 GB. " +
-                "Additional disk space is required for Ollama. " +
-                "Ollama can remain running in the background. " +
-                `Keep ${currentName} open until setup finishes.`,
-            buttons: ["Cancel", "Install local AI"],
-            defaultId: 0,
-            cancelId: 0,
-            noLink: true,
-        });
-
-        if (response !== 1) {
-            return { ok: false, message: "Setup cancelled." };
-        }
-
-        const scriptPath = app.isPackaged
-            ? path.join(process.resourcesPath, "setup-ai.ps1")
-            : path.join(__dirname, "setup-ai.ps1");
-
-        const powershell = path.join(
-            process.env.SystemRoot || "C:\\Windows",
-            "System32",
-            "WindowsPowerShell",
-            "v1.0",
-            "powershell.exe"
-        );
-
-        return await new Promise((resolve) => {
-            const child = spawn(
-                powershell,
-                [
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-ExecutionPolicy",
-                    "Bypass",
-                    "-File",
-                    scriptPath,
-                ],
-                {
-                    shell: false,
-                    windowsHide: true,
-                    stdio: ["ignore", "pipe", "pipe"],
-                }
-            );
-
-            let pending = "";
-            let errorText = "";
-
-            child.stdout.setEncoding("utf8");
-            child.stderr.setEncoding("utf8");
-
-            child.stdout.on("data", (chunk) => {
-                pending += chunk;
-
-                const lines = pending.split(/\r?\n/);
-                pending = lines.pop() || "";
-
-                for (const line of lines) {
-                    if (line.trim()) {
-                        sendProgress(line.trim());
-                    }
-                }
-            });
-
-            child.stderr.on("data", (chunk) => {
-                errorText = (errorText + chunk).slice(-4000);
-            });
-
-            child.once("error", (error) => {
-                resolve({
-                    ok: false,
-                    message: `Couldn't start setup: ${error.message}`,
-                });
-            });
-
-            child.once("close", (code) => {
-                if (pending.trim()) {
-                    sendProgress(pending.trim());
-                }
-
-                resolve({
-                    ok: code === 0,
-                    message:
-                        code === 0
-                            ? "Local AI is ready."
-                            : errorText.trim() || `Setup failed with code ${code}.`,
-                });
-            });
-        });
-    } catch (error) {
-        return { ok: false, message: error.message };
-    } finally {
-        setupRunning = false;
-    }
-});
-
 app.whenReady().then(() => {
+    aiModule({
+        getWindow: () => window,
+        getAppNames: launcherHooks.getAppNames,
+        openAppByName: launcherHooks.openAppByName,
+    });
+
     createWindow();
 
 

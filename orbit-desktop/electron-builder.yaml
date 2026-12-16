@@ -1,5 +1,5 @@
-appId: com.srihaas.plcwbot
-productName: PLCWBot
+appId: com.srihaas.capri
+productName: Capri
 
 directories:
   output: release
@@ -13,6 +13,8 @@ fileOptions:
     - renderer.js
     - app-launcher.js
     - desktop-controls.js
+    - ai.js
+    - ai-defaults.json
     - index.html
     - style.css
     - package.json
@@ -20,9 +22,6 @@ fileOptions:
     - logo.png
 
   extraResources:
-    - from: setup-ai.ps1
-      to: setup-ai.ps1
-
     - from: voice-command.ps1
       to: voice-command.ps1
 
@@ -39,5 +38,5 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: PLCWBot
+  shortcutName: Capri
   runAfterFinish: true
