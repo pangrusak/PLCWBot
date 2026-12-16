@@ -647,3 +647,60 @@ body.quick-mode .answer {
     background: var(--paper);
     color: var(--blue);
 }
+
+/* Command actions: look at screen + settings */
+
+.command-actions {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 14px;
+}
+
+#look-screen {
+    padding: 8px 16px;
+    border: 1px solid var(--blue);
+    background: transparent;
+    color: var(--blue);
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+}
+
+#look-screen:hover {
+    background: var(--blue);
+    color: var(--paper);
+}
+
+#look-screen:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.settings-panel summary {
+    padding: 8px 0;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    list-style: none;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 4px;
+}
+
+.settings-panel summary:hover {
+    color: var(--gold);
+}
+
+.settings-panel summary::-webkit-details-marker {
+    display: none;
+}
+
+.settings-panel[open] summary {
+    color: var(--gold);
+}
+
+.settings-panel .settings-form {
+    margin-top: 10px;
+}

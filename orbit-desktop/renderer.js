@@ -54,6 +54,11 @@ function showAnswer(text) {
     }
     answerBox.hidden = false;
     answerBox.textContent = text;
+    // Bring the whole reply into view, scrolling just enough for its last line.
+    const overflow = answerBox.getBoundingClientRect().bottom - window.innerHeight + 16;
+    if (overflow > 0) {
+        window.scrollBy(0, overflow);
+    }
 }
 
 async function runTask(task) {
@@ -154,6 +159,17 @@ async function loadSettingsIntoForm() {
         // Settings are optional; the form still works with defaults.
     }
 }
+
+const settingsPanel = document.querySelector("#settings-panel");
+
+settingsPanel.addEventListener("toggle", () => {
+    if (!settingsPanel.open) return;
+    // Leave a little breathing room under the form once it opens.
+    const overflow = settingsPanel.getBoundingClientRect().bottom - window.innerHeight + 24;
+    if (overflow > 0) {
+        window.scrollBy(0, overflow);
+    }
+});
 
 settingsForm.addEventListener("submit", async (event) => {
     event.preventDefault();

@@ -21,7 +21,7 @@
                 <img class="brand-logo" src="logo.png" alt="Capri Logo" onerror="this.style.display='none'" />
                 <span class="brand-text">Capri</span><span class="brand-dot">.</span>
             </a>
-            <p class="masthead-description">A local desktop assistant</p>
+            <p class="masthead-description">A desktop assistant</p>
             <span class="edition">DESKTOP / 01</span>
         </header>
 
@@ -70,6 +70,26 @@
                     Try “Open VS Code”, “Launch Spotify”, or “Explain what a black hole is”.
                 </p>
 
+                <div class="command-actions">
+                    <button id="look-screen" type="button">Look at screen</button>
+
+                    <details id="settings-panel" class="settings-panel">
+                        <summary>Settings</summary>
+
+                        <form id="settings-form" class="settings-form">
+                            <label for="api-key">NVIDIA API key</label>
+                            <input id="api-key" type="password" placeholder="nvapi-…" autocomplete="off" spellcheck="false" maxlength="200" />
+
+                            <label class="checkbox-row" for="speak-toggle">
+                                <input id="speak-toggle" type="checkbox" />
+                                Speak answers out loud
+                            </label>
+
+                            <button id="save-settings" type="submit">Save settings</button>
+                        </form>
+                    </details>
+                </div>
+
                 <p id="answer" class="answer" aria-live="polite" hidden></p>
             </section>
 
@@ -105,38 +125,8 @@
                     <button id="notepad" type="button">Open Notepad</button>
                 </div>
 
-                <div class="action-row">
-                    <div class="action-description">
-                        <span class="action-number">02</span>
-
-                        <div>
-                            <h3>Look at my screen</h3>
-                            <p>Ask “What am I looking at?” and Capri reads the screen.</p>
-                        </div>
-                    </div>
-
-                    <button id="look-screen" type="button">Look at screen</button>
-                </div>
             </section>
 
-            <section class="tools" aria-labelledby="settings-heading">
-                <div class="tools-heading">
-                    <h2 id="settings-heading">Settings</h2>
-                    <span>NVIDIA API</span>
-                </div>
-
-                <form id="settings-form" class="settings-form">
-                    <label for="api-key">NVIDIA API key</label>
-                    <input id="api-key" type="password" placeholder="nvapi-…" autocomplete="off" spellcheck="false" maxlength="200" />
-
-                    <label class="checkbox-row" for="speak-toggle">
-                        <input id="speak-toggle" type="checkbox" />
-                        Speak answers out loud
-                    </label>
-
-                    <button id="save-settings" type="submit">Save settings</button>
-                </form>
-            </section>
 
             <section class="activity" aria-label="Activity">
                 <span class="activity-label">ACTIVITY</span>
