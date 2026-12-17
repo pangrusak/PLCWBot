@@ -6,12 +6,14 @@ $ErrorActionPreference = "Stop"
 # Configuration
 # ---------------------------------------------------------------------------
 $CONFIDENCE_MIN      = 0.35   # results below this are treated as "no match"
-$INITIAL_SILENCE_SEC = 10     # wait this long for the user to start speaking
+$INITIAL_SILENCE_SEC = 6      # wait this long for the user to start speaking
 $BABBLE_SEC          = 6      # give up if only noise is heard
 $END_SILENCE_MS      = 1200   # stop after this much end-of-speech silence
 $END_SILENCE_AMB_MS  = 1600   # allow a bit longer when ambiguous
-$RECOGNIZE_WINDOW_S  = 18     # hard outer timeout passed to Recognize()
+$RECOGNIZE_WINDOW_S  = 12     # hard outer timeout passed to Recognize()
 $MAX_RETRIES         = 1      # number of automatic retries on null/low result
+# SAPI is capped at roughly 2 x $RECOGNIZE_WINDOW_S (plus initial silence),
+# then WinRT gets 15 s, so the whole script stays inside the app's 60 s limit.
 
 # ---------------------------------------------------------------------------
 # Known app names – pre-loading these gives the recognizer much higher
@@ -151,8 +153,17 @@ function TrySapi {
         $grammar2.Name  = "VerbPlusDictation"
         $grammar2.Priority = 64
 
+        # --- Grammar 3: free dictation, lowest priority --------------------
+        # Questions ("what am I looking at", "what's the capital of France")
+        # have no command verb, so the two command grammars can never match
+        # them and the recognizer would keep returning null until it timed out.
+        $dictation        = [System.Speech.Recognition.DictationGrammar]::new()
+        $dictation.Name   = "FreeQuestions"
+        $dictation.Priority = 0
+
         $engine.LoadGrammar($grammar1)
         $engine.LoadGrammar($grammar2)
+        $engine.LoadGrammar($dictation)
 
         $engine.SetInputToDefaultAudioDevice()
 
@@ -247,7 +258,10 @@ class Program {
         Console.WriteLine("ORBIT_LISTENING");
         Console.Out.Flush();
 
-        var result = await rec.RecognizeAsync();
+        var recognizeTask = rec.RecognizeAsync().AsTask();
+        if (await Task.WhenAny(recognizeTask, Task.Delay(15000)) != recognizeTask)
+            throw new Exception("No speech detected. Please try again.");
+        var result = await recognizeTask;
 
         if (result == null || string.IsNullOrWhiteSpace(result.Text))
             throw new Exception("No speech detected. Please try again.");

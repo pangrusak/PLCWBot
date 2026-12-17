@@ -47,6 +47,10 @@ contextBridge.exposeInMainWorld("orbit", {
 
     ask: (text, options) => ipcRenderer.invoke("ai-ask", text, options),
 
+    cancelVoice: () => ipcRenderer.send("voice-cancel"),
+
+    setQuickHeight: (height) => ipcRenderer.invoke("quick-launcher-height", height),
+
     getAISettings: () => ipcRenderer.invoke("ai-settings-get"),
 
     saveAISettings: (patch) => ipcRenderer.invoke("ai-settings-save", patch),

@@ -101,6 +101,28 @@ function restoreFullWindow() {
     sendQuickMode();
 }
 
+ipcMain.handle("quick-launcher-height", (event, height) => {
+    if (
+        !window ||
+        window.isDestroyed() ||
+        event.sender !== window.webContents ||
+        event.senderFrame !== window.webContents.mainFrame ||
+        !quickMode ||
+        typeof height !== "number" ||
+        !Number.isFinite(height)
+    ) {
+        return false;
+    }
+
+    const clamped = Math.min(700, Math.max(220, Math.round(height)));
+
+    if (window.getSize()[1] !== clamped) {
+        window.setSize(680, clamped);
+    }
+
+    return true;
+});
+
 ipcMain.on("quick-launcher-action", (event, action) => {
     if (
         !window ||

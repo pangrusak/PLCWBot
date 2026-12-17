@@ -36,6 +36,7 @@ const speakToggle = document.querySelector("#speak-toggle");
 const saveSettingsButton = document.querySelector("#save-settings");
 
 let busy = false;
+let quickLauncherVisible = false;
 
 function setBusy(value) {
     busy = value;
@@ -54,17 +55,51 @@ function showAnswer(text) {
     }
     answerBox.hidden = false;
     answerBox.textContent = text;
+
+    // In the quick popup the activity line sits under the reply, so measure
+    // from the bottom of that whole block; in the full view measure the answer.
+    const bottomOf = (node) => node.getBoundingClientRect().bottom;
+    const contentBottom = quickLauncherVisible
+        ? Math.max(bottomOf(answerBox), bottomOf(status.closest(".activity") || status))
+        : bottomOf(answerBox);
+    const overflow = contentBottom - window.innerHeight + 16;
+    if (overflow <= 0) return;
+
+    // The quick popup is only 260px tall; grow the window so the reply and
+    // the status line are readable instead of clipped below the fold.
+    if (quickLauncherVisible && window.orbit.setQuickHeight) {
+        const height = Math.min(700, Math.ceil(window.innerHeight + overflow));
+        window.orbit.setQuickHeight(height).then(() => {
+            requestAnimationFrame(() => {
+                const rest = answerBox.getBoundingClientRect().bottom - window.innerHeight + 16;
+                if (rest > 0) window.scrollBy(0, rest);
+            });
+        }).catch(() => window.scrollBy(0, overflow));
+        return;
+    }
+
     // Bring the whole reply into view, scrolling just enough for its last line.
-    const overflow = answerBox.getBoundingClientRect().bottom - window.innerHeight + 16;
-    if (overflow > 0) {
-        window.scrollBy(0, overflow);
+    window.scrollBy(0, overflow);
+}
+
+function shrinkQuickWindow() {
+    if (quickLauncherVisible) {
+        window.orbit.setQuickHeight(260).catch(() => {});
     }
 }
 
 async function runTask(task) {
     if (busy) return;
 
+    // Typing or clicking a command while the microphone is still open means
+    // the user gave up on voice; stop listening so its timeout can't overwrite
+    // this command's status later.
+    if (window.orbit.cancelVoice) {
+        window.orbit.cancelVoice();
+    }
+
     setBusy(true);
+    shrinkQuickWindow();
 
     try {
         await task();
@@ -80,6 +115,13 @@ async function runTask(task) {
 
 function looksLikeOpenApp(text) {
     return /^(?:open|launch|start|run)\s+[\p{L}\p{N}]/iu.test(text) && text.length <= 120;
+}
+
+// "What am I looking at?" asked by voice or typing must go straight to the
+// screen capture; relying on the chat model to call the look_at_screen tool
+// sometimes just got a text-only reply.
+function looksLikeScreenQuestion(text) {
+    return /\b(?:what(?:'s| is| am i| are we)?\s+(?:on\s+)?(?:my|the)\s+screen(?!\s+recorder)|what(?:'s| is)\s+this|what am i looking at|describe (?:my|the) screen|look at (?:my|the) screen|read (?:my|the) screen)\b/iu.test(text);
 }
 
 function answerCommand(text, options = {}) {
@@ -117,6 +159,11 @@ form.addEventListener("submit", (event) => {
             const result = await window.orbit.interpretCommand(text);
             status.textContent = result.message;
         });
+        return;
+    }
+
+    if (looksLikeScreenQuestion(text)) {
+        answerCommand(text, { lookAtScreen: true });
         return;
     }
 
@@ -249,8 +296,6 @@ async function refreshRecentApps() {
 }
 
 refreshRecentApps();
-
-let quickLauncherVisible = false;
 
 window.orbit.onQuickMode((enabled) => {
     quickLauncherVisible = enabled;

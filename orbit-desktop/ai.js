@@ -203,16 +203,38 @@ module.exports = function registerAI({ getWindow, getAppNames, openAppByName }) 
             // hidden reasoning, so a tight cap can finish with an empty answer.
             // Give it room, and retry once with a larger budget if it still
             // comes back empty.
+            // The vision model sometimes returns only a preface such as
+            // "I'll check your screen to see what's displayed." instead of
+            // describing the image; that is not an answer, so retry.
+            const isPreface = (value) =>
+                value.length < 200 &&
+                /^(?:sure[,!.]?\s+)?(?:i'?ll|i will|let me|i'?m going to)?\s*(?:check|look at|see|take a look at|examine)\s+(?:your|the|at your)?\s*(?:screen|screenshot|image)/i.test(value);
+
             let answer = "";
-            for (const maxTokens of [1200, 2000]) {
+            const attempts = [
+                { maxTokens: 1200, extra: "" },
+                { maxTokens: 2000, extra: "" },
+                {
+                    maxTokens: 2000,
+                    extra: "\n\nAnswer directly from the screenshot in the attached image. Do not say you will check or look at it; describe what is actually visible.",
+                },
+            ];
+            for (const attempt of attempts) {
                 const visionMessage = await nvidiaChat({
                     apiKey: settings.apiKey,
                     model: settings.visionModel,
-                    messages: visionMessages,
-                    maxTokens,
+                    messages: attempt.extra
+                        ? visionMessages.map((m) =>
+                              m.role === "user"
+                                  ? { ...m, content: [{ type: "text", text: m.content[0].text + attempt.extra }, m.content[1]] }
+                                  : m
+                          )
+                        : visionMessages,
+                    maxTokens: attempt.maxTokens,
                 });
                 answer = (visionMessage.content || "").trim();
-                if (answer) break;
+                if (answer && !isPreface(answer)) break;
+                answer = "";
             }
             if (answer) return { ok: true, answer, kind: "screen" };
             return { ok: false, message: "The AI couldn't describe the screen. Try again." };

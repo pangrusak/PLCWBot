@@ -508,7 +508,8 @@ body.quick-mode .tools,
 body.quick-mode .recents,
 body.quick-mode .footer,
 body.quick-mode .command-hint,
-body.quick-mode .section-heading {
+body.quick-mode .section-heading,
+body.quick-mode .command-actions {
     display: none;
 }
 
@@ -596,7 +597,10 @@ body.quick-mode #status {
 }
 
 body.quick-mode .answer {
-    display: none;
+    margin-top: 12px;
+    padding: 10px 12px;
+    font-size: 14px;
+    line-height: 1.45;
 }
 
 /* Settings */
@@ -703,4 +707,12 @@ body.quick-mode .answer {
 
 .settings-panel .settings-form {
     margin-top: 10px;
+}
+
+/* The answer uses the dark theme's surface so its light ink stays readable */
+
+.answer {
+    background: #16202f;
+    color: #e8eef7;
+    overflow-wrap: anywhere;
 }

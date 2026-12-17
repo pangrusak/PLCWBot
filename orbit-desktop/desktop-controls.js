@@ -5,6 +5,7 @@ const {
     nativeImage,
     globalShortcut,
     dialog,
+    ipcMain,
 } = require("electron");
 
 const { spawn } = require("node:child_process");
@@ -21,6 +22,8 @@ module.exports = function registerDesktopControls({
     let quitting = false;
     let voiceProcess = null;
     let voiceStarting = false;
+    // Stops the capture in progress without reporting anything to the window.
+    let voiceCancel = null;
 
     function getAppName() {
         try {
@@ -177,12 +180,41 @@ module.exports = function registerDesktopControls({
             let errorOutput = "";
             let notifiedListening = false;
             let timedOut = false;
+            let cancelled = false;
+            let timeout = null;
 
-            // 35 s hard outer timeout — the PS script has its own inner limit
-            const timeout = setTimeout(() => {
+            // Kill the whole process tree: the WinRT fallback runs a helper
+            // exe, which child.kill() alone would leave holding the microphone.
+            const killChild = () => {
+                if (child.exitCode !== null) return;
+
+                if (process.platform === "win32" && child.pid) {
+                    spawn(
+                        "taskkill",
+                        ["/pid", String(child.pid), "/t", "/f"],
+                        { windowsHide: true, stdio: "ignore" }
+                    );
+                } else {
+                    child.kill();
+                }
+            };
+
+            const cancel = () => {
+                if (cancelled) return;
+                cancelled = true;
+                clearTimeout(timeout);
+                killChild();
+            };
+
+            voiceCancel = cancel;
+
+            // The PS script has its own inner limit (SAPI attempts, then the
+            // WinRT fallback, which may compile a helper first). Keep this
+            // above that worst case; the user typing a command cancels it early.
+            timeout = setTimeout(() => {
                 timedOut = true;
-                child.kill();
-            }, 35000);
+                killChild();
+            }, 60000);
 
             child.stdout.setEncoding("utf8");
             child.stderr.setEncoding("utf8");
@@ -210,6 +242,9 @@ module.exports = function registerDesktopControls({
 
             child.once("error", (err) => {
                 clearTimeout(timeout);
+                if (voiceProcess === child) voiceProcess = null;
+                if (voiceCancel === cancel) voiceCancel = null;
+                if (cancelled) return;
 
                 sendVoice({
                     state: "error",
@@ -219,9 +254,10 @@ module.exports = function registerDesktopControls({
 
             child.once("close", (code) => {
                 clearTimeout(timeout);
-                voiceProcess = null;
+                if (voiceProcess === child) voiceProcess = null;
+                if (voiceCancel === cancel) voiceCancel = null;
 
-                if (quitting) return;
+                if (quitting || cancelled) return;
 
                 // ---- Process failed ----------------------------------------
                 if (code !== 0) {
@@ -341,6 +377,11 @@ module.exports = function registerDesktopControls({
                 "Register desktop controls after the window-creation ready handler."
             );
         }
+
+        ipcMain.on("voice-cancel", (event) => {
+            if (event.sender !== win.webContents) return;
+            if (voiceCancel) voiceCancel();
+        });
 
         win.on("close", (event) => {
             if (!quitting) {
